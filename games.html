@@ -1,0 +1,277 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Game Vault — Video Game Explorer</title>
+    <style>
+      :root{--bg:#0f0f0f;--card:#1a1a1a;--accent:#00d9ff;--accent-dark:#0099cc;--muted:#888;--danger:#ff4444;--success:#00ff88;--text:#e0e0e0}
+      *{box-sizing:border-box}
+      body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial;margin:0;padding:32px;background:linear-gradient(180deg,#000 0%,#1a1a1a 100%);color:var(--text)}
+      .container{max-width:1200px;margin:0 auto}
+      
+      /* Header */
+      h1{margin:0 0 8px;font-weight:700;font-size:36px;color:var(--accent);text-shadow:0 0 20px rgba(0,217,255,0.3)}
+      .subhead{color:var(--muted);margin-bottom:24px;font-size:15px}
+      
+      /* Controls */
+      .controls{display:flex;gap:12px;margin-bottom:24px;flex-wrap:wrap}
+      .search-box{flex:1;min-width:200px;padding:10px 14px;border:1px solid rgba(0,217,255,0.2);border-radius:8px;font-size:14px;outline:none;background:#262626;color:var(--text);transition:all .2s}
+      .search-box:focus{box-shadow:0 0 15px rgba(0,217,255,0.4);border-color:var(--accent);background:#333}
+      .category-btn{padding:8px 14px;background:rgba(0,217,255,0.1);color:var(--accent);border:1px solid rgba(0,217,255,0.3);border-radius:8px;cursor:pointer;font-weight:600;font-size:13px;transition:all .2s}
+      .category-btn:hover{background:rgba(0,217,255,0.2)}
+      .category-btn.active{background:var(--accent);color:#000;text-shadow:none}
+      
+      /* Game Grid */
+      .games-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px;margin-bottom:24px}
+      
+      /* Game Card */
+      .game-card{background:var(--card);border-radius:12px;overflow:hidden;box-shadow:0 4px 15px rgba(0,0,0,0.5);cursor:pointer;transition:all .2s;display:flex;flex-direction:column;border:1px solid rgba(0,217,255,0.1)}
+      .game-card:hover{transform:translateY(-8px);box-shadow:0 12px 35px rgba(0,217,255,0.2);border-color:rgba(0,217,255,0.4)}
+      .game-cover{width:100%;height:180px;object-fit:cover;background:linear-gradient(135deg,#00d9ff,#0099cc)}
+      .game-content{padding:16px;flex:1;display:flex;flex-direction:column}
+      .game-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+      .game-title{font-size:16px;font-weight:700;margin:0;color:var(--accent)}
+      .game-category{display:inline-block;font-size:10px;font-weight:700;color:#000;background:var(--accent);padding:3px 8px;border-radius:4px;text-transform:uppercase}
+      .game-year{font-size:11px;color:var(--muted)}
+      .game-desc{color:var(--muted);font-size:13px;line-height:1.4;margin:6px 0;flex:1}
+      .game-rating{display:flex;gap:4px;align-items:center;margin:8px 0 10px;font-size:12px}
+      .stars{display:flex;gap:2px}
+      .star{font-size:16px;cursor:pointer;color:var(--accent);transition:all .1s}
+      .star:hover{transform:scale(1.2);text-shadow:0 0 8px rgba(0,217,255,0.5)}
+      .star.filled{color:var(--accent);text-shadow:0 0 5px rgba(0,217,255,0.5)}
+      .game-actions{display:flex;gap:8px;margin-top:12px}
+      .btn-small{padding:6px 10px;font-size:12px;border:none;border-radius:6px;cursor:pointer;font-weight:600;transition:all .15s}
+      .btn-favorite{flex:1;background:rgba(255,68,68,0.15);color:var(--danger);border:1px solid rgba(255,68,68,0.3)}
+      .btn-favorite:hover{background:rgba(255,68,68,0.25);border-color:var(--danger)}
+      .btn-favorite.liked{background:var(--danger);color:#fff}
+      .btn-details{flex:1;background:rgba(0,255,136,0.15);color:var(--success);border:1px solid rgba(0,255,136,0.3)}
+      .btn-details:hover{background:rgba(0,255,136,0.25);border-color:var(--success)}
+      
+      /* Modal */
+      .modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:999;align-items:center;justify-content:center}
+      .modal.active{display:flex}
+      .modal-content{background:var(--card);border-radius:12px;max-width:500px;width:90%;max-height:80vh;overflow-y:auto;padding:24px;box-shadow:0 20px 60px rgba(0,0,0,0.8);border:1px solid rgba(0,217,255,0.2)}
+      .modal-close{float:right;cursor:pointer;font-size:24px;color:var(--muted);border:none;background:none;padding:0;transition:all .2s}
+      .modal-close:hover{color:var(--accent)}
+      .modal-title{font-size:24px;font-weight:700;margin-top:0;margin-bottom:8px;color:var(--accent)}
+      .modal-meta{color:var(--muted);font-size:13px;margin-bottom:16px}
+      .modal-desc{line-height:1.6;color:var(--text);margin-bottom:16px}
+      
+      /* Empty state */
+      .empty-state{text-align:center;padding:48px 24px;color:var(--muted)}
+      .empty-state p{margin:8px 0}
+      
+      /* Responsive */
+      @media (max-width:640px){
+        body{padding:18px}
+        h1{font-size:24px}
+        .controls{flex-direction:column}
+        .search-box{width:100%}
+        .games-grid{grid-template-columns:1fr}
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>Game Vault</h1>
+      <p class="subhead">Explore and rate video games across all genres and platforms.</p>
+      
+      <!-- Controls -->
+      <div class="controls">
+        <input type="text" id="search" class="search-box" placeholder="Search games..." />
+        <button class="category-btn active" data-category="all">All Games</button>
+        <button class="category-btn" data-category="rpg">RPG</button>
+        <button class="category-btn" data-category="action">Action</button>
+        <button class="category-btn" data-category="strategy">Strategy</button>
+        <button class="category-btn" data-category="puzzle">Puzzle</button>
+        <button class="category-btn" data-category="simulation">Simulation</button>
+      </div>
+      
+      <!-- Games Grid -->
+      <div id="games" class="games-grid"></div>
+      <div id="empty" class="empty-state" style="display:none">
+        <p>No games found matching your search.</p>
+      </div>
+    </div>
+    
+    <!-- Modal -->
+    <div id="modal" class="modal">
+      <div class="modal-content">
+        <button class="modal-close" onclick="closeModal()">×</button>
+        <h2 class="modal-title" id="modal-title"></h2>
+        <p class="modal-meta" id="modal-meta"></p>
+        <p class="modal-desc" id="modal-desc"></p>
+        <div id="modal-rating" class="game-rating"></div>
+      </div>
+    </div>
+
+    <script>
+      // Game data
+      const games = [
+        { id: 1, title: 'The Legend of Zelda: Breath of the Wild', year: 2017, category: 'action', desc: 'Open-world adventure with physics-based puzzles and exploration.', cover: 'https://raw.githubusercontent.com/topics/zelda/master/images/breath-of-the-wild.jpg' },
+        { id: 2, title: 'Elden Ring', year: 2022, category: 'action', desc: 'Dark fantasy action RPG co-developed with George R. R. Martin.', cover: 'https://upload.wikimedia.org/wikipedia/en/0/0f/Elden_Ring_Box_art.jpg' },
+        { id: 3, title: 'Final Fantasy VII Remake', year: 2020, category: 'rpg', desc: 'Immersive reimagining of the classic JRPG masterpiece.', cover: 'https://upload.wikimedia.org/wikipedia/en/d/d0/Final_Fantasy_VII_Remake_Box_Art.png' },
+        { id: 4, title: 'Persona 5', year: 2016, category: 'rpg', desc: 'Stylish tale of rebellion and self-discovery in modern Tokyo.', cover: 'https://upload.wikimedia.org/wikipedia/en/1/1e/Persona_5_cover_art.jpg' },
+        { id: 5, title: 'Civilization VI', year: 2016, category: 'strategy', desc: 'Build an empire across millennia in turn-based strategy.', cover: 'https://upload.wikimedia.org/wikipedia/en/c/c5/Civilization_VI_cover_art.jpg' },
+        { id: 6, title: 'XCOM 2', year: 2016, category: 'strategy', desc: 'Tactical squad-based combat against alien invasion.', cover: 'https://upload.wikimedia.org/wikipedia/en/f/f7/XCOM_2_cover_art.jpg' },
+        { id: 7, title: 'Portal 2', year: 2011, category: 'puzzle', desc: 'Brilliant first-person puzzle platformer with witty AI.', cover: 'https://upload.wikimedia.org/wikipedia/en/f/f8/Portal2Cover.jpg' },
+        { id: 8, title: 'The Witness', year: 2016, category: 'puzzle', desc: 'Immersive island of geometric line-drawing puzzles.', cover: 'https://upload.wikimedia.org/wikipedia/en/b/b6/The_Witness_cover_art.jpg' },
+        { id: 9, title: 'Dark Souls III', year: 2016, category: 'action', desc: 'Challenging action RPG with interconnected world design.', cover: 'https://upload.wikimedia.org/wikipedia/en/d/dc/Dark_souls_3_cover_art.jpg' },
+        { id: 10, title: 'Baldur\'s Gate 3', year: 2023, category: 'rpg', desc: 'Massive fantasy RPG with branching storytelling and choice.', cover: 'https://upload.wikimedia.org/wikipedia/en/0/0f/Baldurs_Gate_3_Box_artwork.jpg' },
+        { id: 11, title: 'StarCraft II', year: 2010, category: 'strategy', desc: 'Real-time strategy warfare with three unique races.', cover: 'https://upload.wikimedia.org/wikipedia/en/5/5f/StarCraft_2_-_Wings_of_Liberty_cover.jpg' },
+        { id: 12, title: 'Tetris Effect', year: 2018, category: 'puzzle', desc: 'Modern reimagining of the classic puzzle game with stunning visuals.', cover: 'https://upload.wikimedia.org/wikipedia/en/6/66/Tetris_Effect_cover_art.jpg' },
+        { id: 13, title: 'The Witcher 3: Wild Hunt', year: 2015, category: 'rpg', desc: 'Epic fantasy RPG with morally complex choices and stunning landscapes.', cover: 'https://upload.wikimedia.org/wikipedia/en/0/0c/The_Witcher_3_Wild_Hunt_cover_art.jpg' },
+        { id: 14, title: 'God of War Ragnarök', year: 2022, category: 'action', desc: 'Norse mythology epic with intense combat and emotional storytelling.', cover: 'https://upload.wikimedia.org/wikipedia/en/d/db/God_of_War_Ragn%C3%A4rok_cover_art.jpg' },
+        { id: 15, title: 'Ghost of Tsushima', year: 2020, category: 'action', desc: 'Samurai tale set in medieval Japan with stunning visuals and sword combat.', cover: 'https://upload.wikimedia.org/wikipedia/en/5/5f/Ghost_of_Tsushima_cover_art.jpg' },
+        { id: 16, title: 'Halo Infinite', year: 2021, category: 'action', desc: 'Sci-fi shooter with epic multiplayer and immersive campaign.', cover: 'https://upload.wikimedia.org/wikipedia/en/d/d9/Halo_Infinite_Campaign_Cover_Art.png' },
+        { id: 17, title: 'Bloodborne', year: 2015, category: 'action', desc: 'Gothic horror action RPG with fast-paced combat and cosmic creatures.', cover: 'https://upload.wikimedia.org/wikipedia/en/3/39/Bloodborne_Cover_Art.jpg' },
+        { id: 18, title: 'Sekiro: Shadows Die Twice', year: 2019, category: 'action', desc: 'Challenging action game featuring samurai combat and boss battles.', cover: 'https://upload.wikimedia.org/wikipedia/en/6/6f/Sekiro_Shadows_Die_Twice_Box_Art.jpg' },
+        { id: 19, title: 'The Legend of Zelda: Tears of the Kingdom', year: 2023, category: 'action', desc: 'Next-gen open-world adventure with creative puzzle-solving.', cover: 'https://upload.wikimedia.org/wikipedia/en/8/8f/Tears_of_the_Kingdom_box_art.jpg' },
+        { id: 20, title: 'Mass Effect 3', year: 2012, category: 'rpg', desc: 'Epic space opera conclusion with impactful choices and vast universe.', cover: 'https://upload.wikimedia.org/wikipedia/en/b/b8/Mass_Effect_3_box_art.jpg' },
+        { id: 21, title: 'Cyberpunk 2077', year: 2020, category: 'rpg', desc: 'Futuristic RPG set in dystopian Night City with branching narratives.', cover: 'https://upload.wikimedia.org/wikipedia/en/9/9f/Cyberpunk_2077_cover_art.jpg' },
+        { id: 22, title: 'Fire Emblem: Three Houses', year: 2019, category: 'strategy', desc: 'Tactical RPG with romance, strategy, and deep character relationships.', cover: 'https://upload.wikimedia.org/wikipedia/en/3/37/Fire_Emblem_Three_Houses_Box_Art.jpg' },
+        { id: 23, title: 'Total War: Warhammer III', year: 2022, category: 'strategy', desc: 'Epic turn-based and real-time strategy warfare in a fantasy world.', cover: 'https://upload.wikimedia.org/wikipedia/en/5/54/Total_War_Warhammer_III_cover_art.jpg' },
+        { id: 24, title: 'Hollow Knight: Silksong', year: 2024, category: 'action', desc: 'Gorgeous 2D action-adventure with challenging combat and exploration.', cover: 'https://upload.wikimedia.org/wikipedia/en/3/38/Hollow_Knight_Silksong_Box_Art.png' },
+        { id: 25, title: 'Portal: Still Alive', year: 2007, category: 'puzzle', desc: 'First-person puzzle game that revolutionized gaming humor and physics.', cover: 'https://upload.wikimedia.org/wikipedia/en/e/e3/Portal_Box_Art.png' },
+        { id: 26, title: 'Baba Is You', year: 2019, category: 'puzzle', desc: 'Innovative puzzle game where you rewrite the rules to solve levels.', cover: 'https://upload.wikimedia.org/wikipedia/en/5/58/Baba_Is_You_cover_art.png' },
+        { id: 27, title: 'Stardew Valley', year: 2016, category: 'simulation', desc: 'Cozy farming simulation with fishing, mining, and relationship building.', cover: 'https://upload.wikimedia.org/wikipedia/en/e/eb/Stardew_Valley_cover.png' },
+        { id: 28, title: 'Minecraft', year: 2011, category: 'simulation', desc: 'Creative sandbox where you build, explore, and survive in infinite worlds.', cover: 'https://upload.wikimedia.org/wikipedia/en/c/c1/Minecraft_cover.png' },
+        { id: 29, title: 'Starfield', year: 2023, category: 'rpg', desc: 'Space exploration RPG with thousands of planets to discover.', cover: 'https://upload.wikimedia.org/wikipedia/en/6/68/Starfield_cover_art.jpg' },
+        { id: 30, title: 'Red Dead Redemption 2', year: 2018, category: 'action', desc: 'Immersive western epic with detailed world and rich storytelling (Rockstar Games).', cover: 'https://upload.wikimedia.org/wikipedia/en/4/44/Red_Dead_Redemption_II_cover_art.jpg' },
+        { id: 31, title: 'Cities: Skylines', year: 2015, category: 'simulation', desc: 'Build and manage sprawling cities with traffic and resource management.', cover: 'https://upload.wikimedia.org/wikipedia/en/0/0d/Cities_Skylines_cover_art.jpg' },
+        { id: 32, title: 'Planet Coaster', year: 2016, category: 'simulation', desc: 'Theme park builder with intricate coaster design and management.', cover: 'https://upload.wikimedia.org/wikipedia/en/e/ef/Planet_Coaster_cover.jpg' },
+        { id: 33, title: 'Microsoft Flight Simulator', year: 2020, category: 'simulation', desc: 'Ultra-realistic flight sim with accurate world maps and aircraft.', cover: 'https://upload.wikimedia.org/wikipedia/en/4/4b/MSFS2020_cover.jpg' },
+        { id: 34, title: 'The Sims 4', year: 2014, category: 'simulation', desc: 'Life simulation where you create and control virtual characters.', cover: 'https://upload.wikimedia.org/wikipedia/en/a/a7/The_Sims_4_box_art.png' },
+        { id: 35, title: 'Euro Truck Simulator 2', year: 2012, category: 'simulation', desc: 'Realistic truck driving across Europe with logistics gameplay.', cover: 'https://upload.wikimedia.org/wikipedia/en/thumb/6/6a/Euro_Truck_Simulator_2_cover_art.jpg/440px-Euro_Truck_Simulator_2_cover_art.jpg' },
+        { id: 36, title: 'Animal Crossing: New Horizons', year: 2020, category: 'simulation', desc: 'Relaxing life sim on a deserted island with fishing and bug catching.', cover: 'https://upload.wikimedia.org/wikipedia/en/1/1f/Animal_Crossing_New_Horizons_Box_Art.jpg' },
+        { id: 37, title: 'Grand Theft Auto V', year: 2013, category: 'action', desc: 'Epic open-world crime saga with three playable characters (Rockstar Games).', cover: 'https://upload.wikimedia.org/wikipedia/en/a/a5/Grand_Theft_Auto_V.png' },
+        { id: 38, title: 'Grand Theft Auto IV', year: 2008, category: 'action', desc: 'Iconic GTA experience set in a reimagined Liberty City (Rockstar Games).', cover: 'https://upload.wikimedia.org/wikipedia/en/c/c9/Grand_Theft_Auto_IV_Box_Art.jpg' },
+        { id: 39, title: 'Grand Theft Auto: San Andreas', year: 2004, category: 'action', desc: 'Landmark GTA game with massive landscape and deep storytelling (Rockstar Games).', cover: 'https://upload.wikimedia.org/wikipedia/en/b/b7/Grand_Theft_Auto_-_San_Andreas.jpg' },
+        { id: 40, title: 'Grand Theft Auto: Vice City', year: 2002, category: 'action', desc: '80s-themed GTA classic set in a fictional Miami (Rockstar Games).', cover: 'https://upload.wikimedia.org/wikipedia/en/6/6e/Grand_Theft_Auto_Vice_City_Cover.jpg' },
+        { id: 41, title: 'Grand Theft Auto III', year: 2001, category: 'action', desc: 'Revolutionary 3D open-world crime game (Rockstar Games).', cover: 'https://upload.wikimedia.org/wikipedia/en/6/6e/GTA3box.jpg' },
+        { id: 42, title: 'Max Payne 3', year: 2012, category: 'action', desc: 'Hard-boiled noir shooter with bullet-time mechanics (Rockstar Games).', cover: 'https://upload.wikimedia.org/wikipedia/en/a/a1/Max_Payne_3_box.jpg' },
+        { id: 43, title: 'Bully', year: 2006, category: 'action', desc: 'School-based action-adventure with open-world exploration (Rockstar Games).', cover: 'https://upload.wikimedia.org/wikipedia/en/8/8c/Bully_Rockstar_video_game_cover.jpg' },
+        { id: 44, title: 'L.A. Noire', year: 2011, category: 'action', desc: 'Detective noir thriller with interrogation and investigation gameplay (Rockstar Games).', cover: 'https://upload.wikimedia.org/wikipedia/en/3/3e/LA_Noire_box_art.jpg' },
+        { id: 45, title: 'Red Dead Redemption', year: 2010, category: 'action', desc: 'Western action-adventure with morality and open-world exploration (Rockstar Games).', cover: 'https://upload.wikimedia.org/wikipedia/en/4/44/Red_Dead_Redemption_Coverart.jpg' },
+        { id: 46, title: 'Midnight Club: Los Angeles', year: 2008, category: 'action', desc: 'High-speed street racing across a vast Los Angeles (Rockstar Games).', cover: 'https://upload.wikimedia.org/wikipedia/en/b/b9/Midnight_Club_-_Los_Angeles_box_art.jpg' },
+        { id: 47, title: 'Red Dead Revolver', year: 2004, category: 'action', desc: 'Western action shooter with gunslinger duels (Rockstar Games).', cover: 'https://upload.wikimedia.org/wikipedia/en/d/d6/Red_Dead_Revolver_box.jpg' },
+        { id: 48, title: 'The Warriors', year: 2005, category: 'action', desc: 'Gritty street gang action-adventure based on cult film (Rockstar Games).', cover: 'https://upload.wikimedia.org/wikipedia/en/4/47/The_Warriors_video_game_box_art.jpg' }
+      ];
+
+      let favorites = JSON.parse(localStorage.getItem('gameFavorites')) || {};
+      let ratings = JSON.parse(localStorage.getItem('gameRatings')) || {};
+      let currentFilter = 'all';
+      let searchTerm = '';
+
+      // Render games
+      function render() {
+        const gamesContainer = document.getElementById('games');
+        const emptyMsg = document.getElementById('empty');
+        
+        let filtered = games.filter(g => {
+          const matchCategory = currentFilter === 'all' || g.category === currentFilter;
+          const matchSearch = g.title.toLowerCase().includes(searchTerm.toLowerCase());
+          return matchCategory && matchSearch;
+        });
+
+        gamesContainer.innerHTML = '';
+        if (filtered.length === 0) {
+          emptyMsg.style.display = 'block';
+          return;
+        }
+        emptyMsg.style.display = 'none';
+
+        filtered.forEach(game => {
+          const isFav = favorites[game.id];
+          const rating = ratings[game.id] || 0;
+          const stars = Array.from({ length: 5 }, (_, i) => 
+            i < rating ? '★' : '☆'
+          ).join('');
+          
+          const card = document.createElement('div');
+          card.className = 'game-card';
+          card.innerHTML = `
+            <img src="${game.cover}" alt="${game.title}" class="game-cover" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22280%22 height=%22180%22%3E%3Crect fill=%22%230b63d6%22 width=%22280%22 height=%22180%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 font-size=%2224%22 fill=%22white%22 text-anchor=%22middle%22 dominant-baseline=%22middle%22%3E${game.title.substring(0, 30)}%3C/text%3E%3C/svg%3E'" />
+            <div class="game-content">
+              <div class="game-header">
+                <div>
+                  <h3 class="game-title">${game.title}</h3>
+                  <span class="game-category">${game.category}</span>
+                </div>
+                <div class="game-year">${game.year}</div>
+              </div>
+              <p class="game-desc">${game.desc}</p>
+              <div class="game-rating">
+                <span class="stars">${stars}</span>
+                <span>${rating}/5</span>
+              </div>
+              <div class="game-actions">
+                <button class="btn-small btn-favorite ${isFav ? 'liked' : ''}" onclick="toggleFavorite(${game.id})">
+                  ${isFav ? '❤ Liked' : '🤍 Like'}
+                </button>
+                <button class="btn-small btn-details" onclick="openModal(${game.id}, '${game.title}', ${game.year}, '${game.category}', '${game.desc}')">
+                  Details →
+                </button>
+              </div>
+            </div>
+          `;
+          gamesContainer.appendChild(card);
+        });
+      }
+
+      function toggleFavorite(id) {
+        favorites[id] = !favorites[id];
+        localStorage.setItem('gameFavorites', JSON.stringify(favorites));
+        render();
+      }
+
+      function openModal(id, title, year, category, desc) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-meta').textContent = `${category.toUpperCase()} • ${year}`;
+        document.getElementById('modal-desc').textContent = desc;
+        
+        const rating = ratings[id] || 0;
+        const ratingDiv = document.getElementById('modal-rating');
+        ratingDiv.innerHTML = '<strong>Your rating:</strong> ' + Array.from({ length: 5 }, (_, i) => 
+          `<span class="star ${i < rating ? 'filled' : ''}" onclick="setRating(${id}, ${i+1})">★</span>`
+        ).join('');
+        
+        document.getElementById('modal').classList.add('active');
+      }
+
+      function closeModal() {
+        document.getElementById('modal').classList.remove('active');
+      }
+
+      function setRating(id, stars) {
+        ratings[id] = stars;
+        localStorage.setItem('gameRatings', JSON.stringify(ratings));
+        render();
+        openModal(games.find(g => g.id === id).id, games.find(g => g.id === id).title, games.find(g => g.id === id).year, games.find(g => g.id === id).category, games.find(g => g.id === id).desc);
+      }
+
+      // Event listeners
+      document.getElementById('search').addEventListener('input', (e) => {
+        searchTerm = e.target.value;
+        render();
+      });
+
+      document.querySelectorAll('.category-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          document.querySelectorAll('.category-btn').forEach(b => b.classList.remove('active'));
+          e.target.classList.add('active');
+          currentFilter = e.target.dataset.category;
+          render();
+        });
+      });
+
+      document.getElementById('modal').addEventListener('click', (e) => {
+        if (e.target === document.getElementById('modal')) closeModal();
+      });
+
+      // Initial render
+      render();
+    </script>
+  </body>
+</html>
